@@ -12,6 +12,6 @@ public:
 };
 [[nodiscard]] std::unique_ptr<BackendContext> CreateNullBackend() noexcept;
 #if defined(KRYONGL_HAS_VULKAN)
-[[nodiscard]] std::unique_ptr<BackendContext> CreateVulkanBackend() noexcept;
+[[nodiscard]] std::unique_ptr<BackendContext> CreateVulkanBackend(const ApplicationInfo& application) noexcept;
 #endif
 } // namespace kryongl::detail
