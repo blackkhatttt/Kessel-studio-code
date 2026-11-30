@@ -4,6 +4,8 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
+import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
 import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
@@ -41,10 +43,14 @@ class MainActivity : Activity() {
     private var isDirty = false
     private var suppressChanges = false
     private var terminalVisible = true
+    private var projectTreeUri: Uri? = null
+    private var projectRootDocumentId: String? = null
+    private val expandedFolders = mutableSetOf<String>()
 
     companion object {
         private const val REQUEST_OPEN = 1001
         private const val REQUEST_SAVE_AS = 1002
+        private const val REQUEST_OPEN_FOLDER = 1003
         private val BG = Color.rgb(30, 30, 30)
         private val SIDE = Color.rgb(37, 37, 38)
         private val PANEL = Color.rgb(45, 45, 48)
@@ -78,6 +84,7 @@ class MainActivity : Activity() {
         toolbar.addView(label("KESSEL", 17f, Color.WHITE, true),
             LinearLayout.LayoutParams(0, dp(46), 1f))
         toolbar.addView(actionButton("+", dp(40)) { createProjectFile() })
+        toolbar.addView(actionButton("Folder", dp(66)) { openProjectFolder() })
         toolbar.addView(actionButton("Open", dp(58)) { openDocument() })
         toolbar.addView(actionButton("Find", dp(52)) { showFindReplace() })
         toolbar.addView(actionButton("Save", dp(58)) { saveDocument() })
@@ -92,7 +99,7 @@ class MainActivity : Activity() {
         sidebar.addView(label("EXPLORER", 11f, TEXT, true).apply {
             setPadding(dp(12), dp(14), dp(4), dp(12))
         })
-        sidebar.addView(label("▾  KESSEL PROJECT", 10f, MUTED, true).apply {
+        sidebar.addView(label("▾  PROJECT FILES", 10f, MUTED, true).apply {
             setPadding(dp(10), dp(5), dp(4), dp(8))
         })
         explorer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -211,6 +218,16 @@ class MainActivity : Activity() {
     private fun refreshExplorer() {
         if (!::explorer.isInitialized) return
         explorer.removeAllViews()
+        val treeUri = projectTreeUri
+        val rootId = projectRootDocumentId
+        if (treeUri != null && rootId != null) {
+            val rootName = queryDisplayName(treeUri) ?: "PROJECT"
+            explorer.addView(label("▾  $rootName", 10f, MUTED, true).apply {
+                setPadding(dp(8), dp(8), dp(2), dp(8))
+            })
+            appendTreeChildren(treeUri, rootId, "", 0)
+            return
+        }
         files.keys.forEach { name ->
             val kind = when {
                 name.endsWith(".cpp") || name.endsWith(".hpp") || name.endsWith(".h") -> "C++"
@@ -224,6 +241,86 @@ class MainActivity : Activity() {
                 setOnClickListener { openProjectFile(name) }
             })
         }
+    }
+
+    private fun appendTreeChildren(treeUri: Uri, parentId: String, parentPath: String, depth: Int) {
+        if (depth > 8) return
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentId)
+        val entries = mutableListOf<Triple<String, String, Boolean>>()
+        try {
+            contentResolver.query(
+                childrenUri,
+                arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE),
+                null, null, null
+            )?.use { cursor ->
+                val idColumn = cursor.getColumnIndexOrThrow(Document.COLUMN_DOCUMENT_ID)
+                val nameColumn = cursor.getColumnIndexOrThrow(Document.COLUMN_DISPLAY_NAME)
+                val mimeColumn = cursor.getColumnIndexOrThrow(Document.COLUMN_MIME_TYPE)
+                while (cursor.moveToNext()) {
+                    val id = cursor.getString(idColumn)
+                    val name = cursor.getString(nameColumn) ?: continue
+                    val isDirectory = cursor.getString(mimeColumn) == Document.MIME_TYPE_DIR
+                    entries.add(Triple(id, name, isDirectory))
+                }
+            }
+        } catch (error: Exception) {
+            explorer.addView(label("  Unable to read folder: ${error.message}", 10f, MUTED, false))
+            return
+        }
+
+        entries.sortWith(compareByDescending<Triple<String, String, Boolean>> { it.third }.thenBy { it.second.lowercase() })
+        entries.forEach { (documentId, name, isDirectory) ->
+            val relativePath = if (parentPath.isEmpty()) name else "$parentPath/$name"
+            val prefix = "  ".repeat(depth + 1)
+            val documentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId)
+            if (isDirectory) {
+                val expanded = expandedFolders.contains(documentId)
+                explorer.addView(label(prefix + (if (expanded) "▾  " else "▸  ") + name, 11f, TEXT, false).apply {
+                    setPadding(dp(5), dp(9), dp(2), dp(9))
+                    setOnClickListener {
+                        if (expanded) expandedFolders.remove(documentId) else expandedFolders.add(documentId)
+                        refreshExplorer()
+                    }
+                })
+                if (expanded) appendTreeChildren(treeUri, documentId, relativePath, depth + 1)
+            } else {
+                val kind = when {
+                    name.endsWith(".cpp", true) || name.endsWith(".hpp", true) || name.endsWith(".h", true) -> "C++"
+                    name.endsWith(".nxs", true) -> "NXS"
+                    name.endsWith(".md", true) -> "MD"
+                    name.endsWith(".kt", true) -> "KT"
+                    else -> "FILE"
+                }
+                explorer.addView(label(prefix + "  $kind  $name", 10f, TEXT, false).apply {
+                    setPadding(dp(5), dp(9), dp(2), dp(9))
+                    setBackgroundColor(if (relativePath == currentName) Color.rgb(55, 55, 58) else SIDE)
+                    setOnClickListener { openTreeFile(relativePath, documentUri) }
+                })
+            }
+        }
+    }
+
+    private fun openTreeFile(relativePath: String, uri: Uri) {
+        try {
+            val content = contentResolver.openInputStream(uri)?.use {
+                BufferedReader(InputStreamReader(it, Charsets.UTF_8)).readText()
+            } ?: ""
+            files[relativePath] = content
+            fileUris[relativePath] = uri
+            openProjectFile(relativePath)
+            updateStatus("Opened $relativePath")
+        } catch (error: Exception) {
+            toast("Open failed: ${error.message}")
+        }
+    }
+
+    private fun openProjectFolder() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        }
+        startActivityForResult(intent, REQUEST_OPEN_FOLDER)
     }
 
     private fun refreshTabs() {
@@ -347,7 +444,22 @@ class MainActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (resultCode != RESULT_OK) return
         val uri = data?.data ?: return
-        if (requestCode == REQUEST_OPEN) {
+        if (requestCode == REQUEST_OPEN_FOLDER) {
+            try {
+                contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+                projectTreeUri = uri
+                projectRootDocumentId = DocumentsContract.getTreeDocumentId(uri)
+                expandedFolders.clear()
+                refreshExplorer()
+                updateStatus("Project folder opened")
+                toast("Project folder connected")
+            } catch (error: Exception) {
+                toast("Folder access failed: ${error.message}")
+            }
+        } else if (requestCode == REQUEST_OPEN) {
             try {
                 val content = contentResolver.openInputStream(uri)?.use {
                     BufferedReader(InputStreamReader(it, Charsets.UTF_8)).readText()
