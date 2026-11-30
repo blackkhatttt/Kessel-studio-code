@@ -20,10 +20,10 @@ class MainActivity : Activity() {
     private lateinit var preview: GraphicsPreview
     private var previewRunning = true
 
-    private val background = 0xFF10151F.toInt()
-    private val panel = 0xFF1B2636.toInt()
-    private val accent = 0xFF78C7FF.toInt()
-    private val foreground = 0xFFE7EDF5.toInt()
+    private val colorBackground = 0xFF10151F.toInt()
+    private val colorPanel = 0xFF1B2636.toInt()
+    private val colorAccent = 0xFF78C7FF.toInt()
+    private val colorForeground = 0xFFE7EDF5.toInt()
     private val muted = 0xFF9EADBF.toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -35,7 +35,7 @@ class MainActivity : Activity() {
     private fun buildUi() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(background)
+            setBackgroundColor(colorBackground)
         }
 
         val scroll = ScrollView(this)
@@ -44,15 +44,15 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(22), dp(18), dp(24))
         }
 
-        content.addView(text("KRYONGL", 26f, foreground, true))
-        content.addView(text("ANDROID TEST LAB  •  0.1.0", 11f, accent, true).apply {
+        content.addView(text("KRYONGL", 26f, colorForeground, true))
+        content.addView(text("ANDROID TEST LAB  •  0.1.0", 11f, colorAccent, true).apply {
             setPadding(0, dp(3), 0, dp(18))
         })
 
         content.addView(sectionTitle("VULKAN DIAGNOSTICS"))
-        diagnosticsText = text("Checking Vulkan...", 13f, foreground, false).apply {
+        diagnosticsText = text("Checking Vulkan...", 13f, colorForeground, false).apply {
             setPadding(dp(14), dp(14), dp(14), dp(14))
-            setBackgroundColor(panel)
+            setBackgroundColor(colorPanel)
         }
         content.addView(diagnosticsText, matchWrap())
         content.addView(actionButton("RUN GPU DIAGNOSTICS") { runDiagnostics() })
@@ -64,7 +64,7 @@ class MainActivity : Activity() {
             12f, muted, false
         ).apply { setPadding(0, 0, 0, dp(10)) })
 
-        previewStats = text("FPS: --   |   Frame: -- ms", 12f, accent, true)
+        previewStats = text("FPS: --   |   Frame: -- ms", 12f, colorAccent, true)
         content.addView(previewStats)
 
         preview = GraphicsPreview().apply {
@@ -119,7 +119,7 @@ class MainActivity : Activity() {
     }
 
     private fun sectionTitle(value: String): TextView =
-        text(value, 12f, accent, true).apply {
+        text(value, 12f, colorAccent, true).apply {
             setPadding(0, dp(22), 0, dp(9))
         }
 
@@ -136,8 +136,8 @@ class MainActivity : Activity() {
             text = label
             textSize = 11f
             isAllCaps = false
-            setTextColor(foreground)
-            setBackgroundColor(panel)
+            setTextColor(colorForeground)
+            setBackgroundColor(colorPanel)
             setOnClickListener { action() }
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
@@ -184,7 +184,7 @@ class MainActivity : Activity() {
             val radius = min(widthF, heightF) * 0.22f
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = dp(3).toFloat()
-            paint.color = accent
+            paint.color = colorAccent
             canvas.drawCircle(centerX, centerY, radius, paint)
 
             paint.style = Paint.Style.FILL
