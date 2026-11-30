@@ -34,7 +34,7 @@ struct InstanceCreateInfo {
 
 class Instance final {
 public:
-    Instance() noexcept = default;
+    Instance() noexcept;
     ~Instance();
 
     Instance(const Instance&) = delete;
