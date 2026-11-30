@@ -1,6 +1,7 @@
 package com.kessel.studiocode
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -78,6 +79,7 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(0, dp(46), 1f))
         toolbar.addView(actionButton("+", dp(40)) { createProjectFile() })
         toolbar.addView(actionButton("Open", dp(58)) { openDocument() })
+        toolbar.addView(actionButton("Find", dp(52)) { showFindReplace() })
         toolbar.addView(actionButton("Save", dp(58)) { saveDocument() })
         toolbar.addView(actionButton("Terminal", dp(76)) { toggleTerminal() })
         root.addView(toolbar)
@@ -269,6 +271,63 @@ class MainActivity : Activity() {
         startActivityForResult(intent, REQUEST_OPEN)
     }
 
+
+    private fun showFindReplace() {
+        val searchInput = EditText(this).apply {
+            hint = "Find text"
+            setSingleLine(true)
+        }
+        val replacementInput = EditText(this).apply {
+            hint = "Replace with"
+            setSingleLine(true)
+        }
+        val fields = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(searchInput)
+            addView(replacementInput)
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Find and replace")
+            .setView(fields)
+            .setNeutralButton("Find next", null)
+            .setPositiveButton("Replace all", null)
+            .setNegativeButton("Close", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                val query = searchInput.text.toString()
+                if (query.isEmpty()) {
+                    toast("Enter text to find")
+                } else {
+                    val source = editor.text.toString()
+                    val startAt = if (editor.selectionEnd >= 0) editor.selectionEnd else 0
+                    val found = source.indexOf(query, startAt).takeIf { it >= 0 }
+                        ?: source.indexOf(query)
+                    if (found >= 0) {
+                        editor.requestFocus()
+                        editor.setSelection(found, found + query.length)
+                        updateStatus("Match found")
+                    } else {
+                        toast("No matches found")
+                    }
+                }
+            }
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val query = searchInput.text.toString()
+                if (query.isEmpty()) {
+                    toast("Enter text to find")
+                } else {
+                    val updated = editor.text.toString().replace(query, replacementInput.text.toString())
+                    editor.setText(updated)
+                    updateStatus("Replaced all matches")
+                    dialog.dismiss()
+                }
+            }
+        }
+        dialog.show()
+    }
+
     private fun saveDocument() {
         val uri = fileUris[currentName]
         if (uri != null) {
@@ -356,7 +415,7 @@ class MainActivity : Activity() {
     }
 
     private fun appendTerminal(line: String) {
-        if (::terminalOutput.isInitialized) terminalOutput.append(line + "\\n")
+        if (::terminalOutput.isInitialized) terminalOutput.append(line + "\n")
     }
 
     private fun toggleTerminal() {
