@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "KesselStudioCode"
-include(":app")
+include(":app", ":kryongl-test-app")
