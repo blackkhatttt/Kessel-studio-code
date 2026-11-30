@@ -41,11 +41,12 @@ private:
 
 } // namespace
 
-std::unique_ptr<BackendContext> CreateVulkanBackend() noexcept {
+std::unique_ptr<BackendContext> CreateVulkanBackend(const ApplicationInfo& application) noexcept {
+    const std::string applicationName(application.name);
     VkApplicationInfo applicationInfo{};
     applicationInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
-    applicationInfo.pApplicationName = "KryonGL";
-    applicationInfo.applicationVersion = VK_MAKE_API_VERSION(0, 0, 1, 0);
+    applicationInfo.pApplicationName = applicationName.c_str();
+    applicationInfo.applicationVersion = application.version;
     applicationInfo.pEngineName = "KryonGL";
     applicationInfo.engineVersion = VK_MAKE_API_VERSION(0, 0, 1, 0);
     applicationInfo.apiVersion = VK_API_VERSION_1_0;
