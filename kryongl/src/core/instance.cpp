@@ -13,6 +13,8 @@ struct Instance::Impl {
     std::unique_ptr<detail::BackendContext> backend;
 };
 
+Instance::Instance() noexcept = default;
+
 Instance::Instance(std::unique_ptr<Impl> implementation) noexcept
     : implementation_(std::move(implementation)) {}
 
