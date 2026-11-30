@@ -1,52 +1,25 @@
 #include <kryongl/kryongl.hpp>
-
 #include "backend.hpp"
-
 #include <utility>
-
 namespace kryongl {
-
 struct Instance::Impl {
-    explicit Impl(std::unique_ptr<detail::BackendContext> context) noexcept
-        : backend(std::move(context)) {}
-
+    explicit Impl(std::unique_ptr<detail::BackendContext> context) noexcept : backend(std::move(context)) {}
     std::unique_ptr<detail::BackendContext> backend;
 };
-
 Instance::Instance() noexcept = default;
-
-Instance::Instance(std::unique_ptr<Impl> implementation) noexcept
-    : implementation_(std::move(implementation)) {}
-
+Instance::Instance(std::unique_ptr<Impl> implementation) noexcept : implementation_(std::move(implementation)) {}
 Instance::~Instance() = default;
-
 Instance::Instance(Instance&& other) noexcept = default;
-
 Instance& Instance::operator=(Instance&& other) noexcept = default;
-
-bool Instance::IsInitialized() const noexcept {
-    return implementation_ != nullptr && implementation_->backend != nullptr;
-}
-
-Backend Instance::GetBackend() const noexcept {
-    return IsInitialized() ? implementation_->backend->GetType() : Backend::Null;
-}
-
-Result CreateInstance(
-    const InstanceCreateInfo& createInfo,
-    Instance& instance
-) noexcept {
-    if (createInfo.application.name.empty()) {
-        return Result::InvalidArgument;
-    }
-
+bool Instance::IsInitialized() const noexcept { return implementation_ && implementation_->backend; }
+Backend Instance::GetBackend() const noexcept { return IsInitialized() ? implementation_->backend->GetType() : Backend::Null; }
+std::uint32_t Instance::GetPhysicalDeviceCount() const noexcept { return IsInitialized() ? implementation_->backend->GetPhysicalDeviceCount() : 0; }
+const char* Instance::GetPhysicalDeviceName(std::uint32_t index) const noexcept { return IsInitialized() ? implementation_->backend->GetPhysicalDeviceName(index) : ""; }
+Result CreateInstance(const InstanceCreateInfo& createInfo, Instance& instance) noexcept {
+    if (createInfo.application.name.empty()) return Result::InvalidArgument;
     std::unique_ptr<detail::BackendContext> backend;
-
     switch (createInfo.backend) {
-        case Backend::Null:
-            backend = detail::CreateNullBackend();
-            break;
-
+        case Backend::Null: backend = detail::CreateNullBackend(); break;
         case Backend::Vulkan:
 #if defined(KRYONGL_HAS_VULKAN)
             backend = detail::CreateVulkanBackend();
@@ -54,25 +27,14 @@ Result CreateInstance(
             return Result::BackendUnavailable;
 #endif
             break;
-
-        default:
-            return Result::InvalidArgument;
+        default: return Result::InvalidArgument;
     }
-
-    if (!backend) {
-        return Result::InitializationFailed;
-    }
-
-    try {
-        instance = Instance(std::make_unique<Instance::Impl>(std::move(backend)));
-    } catch (...) {
-        return Result::InitializationFailed;
-    }
-
+    if (!backend) return Result::InitializationFailed;
+    try { instance = Instance(std::make_unique<Instance::Impl>(std::move(backend))); }
+    catch (...) { return Result::InitializationFailed; }
     return Result::Success;
 }
-
-const char* ToString(const Result result) noexcept {
+const char* ToString(Result result) noexcept {
     switch (result) {
         case Result::Success: return "Success";
         case Result::InvalidArgument: return "InvalidArgument";
@@ -81,5 +43,4 @@ const char* ToString(const Result result) noexcept {
         default: return "Unknown";
     }
 }
-
 } // namespace kryongl
