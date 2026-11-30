@@ -192,7 +192,7 @@ class MainActivity : Activity() {
             typeface = Typeface.MONOSPACE
             setTextColor(TEXT)
             setHintTextColor(MUTED)
-            singleLine = true
+            setSingleLine(true)
             setBackgroundColor(Color.TRANSPARENT)
             imeOptions = EditorInfo.IME_ACTION_DONE
             setOnEditorActionListener { _, _, _ ->
