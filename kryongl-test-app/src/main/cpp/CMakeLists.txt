@@ -9,6 +9,7 @@ add_library(kryongl_android SHARED
 )
 
 target_compile_features(kryongl_android PRIVATE cxx_std_20)
+target_compile_definitions(kryongl_android PRIVATE KRYONGL_HAS_VULKAN=1)
 target_include_directories(kryongl_android PRIVATE
     ../../../../kryongl/include
     ../../../../kryongl/src
