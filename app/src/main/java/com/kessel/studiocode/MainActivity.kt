@@ -35,12 +35,12 @@ class MainActivity : Activity() {
         private const val REQUEST_OPEN = 1001
         private const val REQUEST_SAVE_AS = 1002
 
-        private const val BG = Color.rgb(21, 25, 35)
-        private const val PANEL = Color.rgb(32, 41, 56)
-        private const val PANEL_DARK = Color.rgb(27, 34, 47)
-        private const val TEXT = Color.rgb(225, 232, 241)
-        private const val MUTED = Color.rgb(151, 166, 186)
-        private const val ACCENT = Color.rgb(128, 197, 255)
+        private val BG = Color.rgb(21, 25, 35)
+        private val PANEL = Color.rgb(32, 41, 56)
+        private val PANEL_DARK = Color.rgb(27, 34, 47)
+        private val TEXT = Color.rgb(225, 232, 241)
+        private val MUTED = Color.rgb(151, 166, 186)
+        private val ACCENT = Color.rgb(128, 197, 255)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -118,7 +118,7 @@ class MainActivity : Activity() {
             setPadding(dp(12), dp(12), dp(12), dp(12))
             setBackgroundColor(PANEL_DARK)
             setSingleLine(false)
-            isHorizontallyScrolling = true
+            setHorizontallyScrolling(true)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or
                 android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or
                 android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
