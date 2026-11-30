@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -400,3 +401,41 @@ private:
     std::string deviceName_;
 };
 
+
+namespace {
+std::unique_ptr<AndroidVulkanRenderer> gRenderer;
+std::mutex gRendererMutex;
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_kryongl_testapp_NativeBridge_startRenderer(JNIEnv* env, jobject, jobject surface) {
+    std::lock_guard<std::mutex> lock(gRendererMutex);
+    gRenderer.reset();
+    auto renderer = std::make_unique<AndroidVulkanRenderer>();
+    std::string error;
+    if (!renderer->Initialize(env, surface, error)) {
+        return env->NewStringUTF(("Vulkan surface initialization failed: " + error).c_str());
+    }
+    const std::string message = "Vulkan renderer ready\nGPU: " + renderer->DeviceName() +
+        "\nAndroid surface + swapchain + render pass created.";
+    gRenderer = std::move(renderer);
+    return env->NewStringUTF(message.c_str());
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_kryongl_testapp_NativeBridge_drawFrame(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gRendererMutex);
+    if (gRenderer) {
+        std::string error;
+        if (!gRenderer->Draw(error)) {
+            // The Kotlin test screen reports initialization status; frame errors are
+            // intentionally kept out of the UI thread to avoid blocking rendering.
+        }
+    }
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_kryongl_testapp_NativeBridge_stopRenderer(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gRendererMutex);
+    gRenderer.reset();
+}
