@@ -1,5 +1,4 @@
-name: KryonGL Core
-
+name: KryonGL Core and Vulkan
 on:
   push:
     branches: [main]
@@ -11,22 +10,23 @@ on:
       - "kryongl/**"
       - ".github/workflows/kryongl-build.yml"
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
-  build:
+  build-linux-vulkan:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
+      - name: Install Vulkan development files and software driver
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libvulkan-dev mesa-vulkan-drivers vulkan-tools
       - name: Configure
-        run: cmake -S kryongl -B kryongl/build -DKRYONGL_BUILD_TESTS=ON
-
+        run: cmake -S kryongl -B kryongl/build -DKRYONGL_BUILD_TESTS=ON -DKRYONGL_ENABLE_VULKAN=ON -DKRYONGL_BUILD_TEST_APP=ON
       - name: Build
         run: cmake --build kryongl/build --parallel 2
-
       - name: Test
         run: ctest --test-dir kryongl/build --output-on-failure
+      - name: Run test app
+        run: ./kryongl/build/kryongl_test_app
