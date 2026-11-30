@@ -22,7 +22,7 @@ Result CreateInstance(const InstanceCreateInfo& createInfo, Instance& instance) 
         case Backend::Null: backend = detail::CreateNullBackend(); break;
         case Backend::Vulkan:
 #if defined(KRYONGL_HAS_VULKAN)
-            backend = detail::CreateVulkanBackend();
+            backend = detail::CreateVulkanBackend(createInfo.application);
 #else
             return Result::BackendUnavailable;
 #endif
