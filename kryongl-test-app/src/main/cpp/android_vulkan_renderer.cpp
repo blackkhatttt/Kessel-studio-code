@@ -4,6 +4,7 @@
 #include <android/native_window_jni.h>
 #include <vulkan/vulkan.h>
 #include <vulkan/vulkan_android.h>
+#include "triangle_shaders_spv.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -20,7 +21,7 @@ public:
         if (!CreateInstance(error) || !CreateSurface(error) ||
             !SelectPhysicalDevice(error) || !CreateDevice(error) ||
             !CreateSwapchain(error) || !CreateRenderPass(error) ||
-            !CreateFramebuffers(error) || !CreateCommands(error) ||
+            !CreateGraphicsPipeline(error) || !CreateFramebuffers(error) || !CreateCommands(error) ||
             !CreateSynchronization(error)) {
             return false;
         }
@@ -32,6 +33,8 @@ public:
         for (VkFence fence : inFlight_) if (fence) vkDestroyFence(device_, fence, nullptr);
         for (VkSemaphore semaphore : imageReady_) if (semaphore) vkDestroySemaphore(device_, semaphore, nullptr);
         for (VkSemaphore semaphore : renderDone_) if (semaphore) vkDestroySemaphore(device_, semaphore, nullptr);
+        if (pipeline_) vkDestroyPipeline(device_, pipeline_, nullptr);
+        if (pipelineLayout_) vkDestroyPipelineLayout(device_, pipelineLayout_, nullptr);
         if (commandPool_) vkDestroyCommandPool(device_, commandPool_, nullptr);
         for (VkFramebuffer framebuffer : framebuffers_) vkDestroyFramebuffer(device_, framebuffer, nullptr);
         if (renderPass_) vkDestroyRenderPass(device_, renderPass_, nullptr);
@@ -80,6 +83,8 @@ public:
         renderBegin.clearValueCount = 1;
         renderBegin.pClearValues = &clear;
         vkCmdBeginRenderPass(commandBuffers_[imageIndex], &renderBegin, VK_SUBPASS_CONTENTS_INLINE);
+        vkCmdBindPipeline(commandBuffers_[imageIndex], VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline_);
+        vkCmdDraw(commandBuffers_[imageIndex], 3, 1, 0, 0);
         vkCmdEndRenderPass(commandBuffers_[imageIndex]);
         if (vkEndCommandBuffer(commandBuffers_[imageIndex]) != VK_SUCCESS) {
             error = "vkEndCommandBuffer failed";
@@ -330,6 +335,111 @@ private:
         return true;
     }
 
+
+    bool CreateGraphicsPipeline(std::string& error) {
+        VkShaderModuleCreateInfo shaderInfo{};
+        shaderInfo.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
+        shaderInfo.codeSize = sizeof(kTriangleVertSpv);
+        shaderInfo.pCode = kTriangleVertSpv;
+        VkShaderModule vertexShader{};
+        VkResult result = vkCreateShaderModule(device_, &shaderInfo, nullptr, &vertexShader);
+        if (result != VK_SUCCESS) {
+            error = "Vertex shader module creation failed: " + std::to_string(result);
+            return false;
+        }
+
+        shaderInfo.codeSize = sizeof(kTriangleFragSpv);
+        shaderInfo.pCode = kTriangleFragSpv;
+        VkShaderModule fragmentShader{};
+        result = vkCreateShaderModule(device_, &shaderInfo, nullptr, &fragmentShader);
+        if (result != VK_SUCCESS) {
+            vkDestroyShaderModule(device_, vertexShader, nullptr);
+            error = "Fragment shader module creation failed: " + std::to_string(result);
+            return false;
+        }
+
+        VkPipelineShaderStageCreateInfo stages[2]{};
+        stages[0].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+        stages[0].stage = VK_SHADER_STAGE_VERTEX_BIT;
+        stages[0].module = vertexShader;
+        stages[0].pName = "main";
+        stages[1].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+        stages[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
+        stages[1].module = fragmentShader;
+        stages[1].pName = "main";
+
+        VkPipelineVertexInputStateCreateInfo vertexInput{};
+        vertexInput.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
+        VkPipelineInputAssemblyStateCreateInfo assembly{};
+        assembly.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
+        assembly.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+
+        VkViewport viewport{};
+        viewport.width = static_cast<float>(extent_.width);
+        viewport.height = static_cast<float>(extent_.height);
+        viewport.minDepth = 0.0f;
+        viewport.maxDepth = 1.0f;
+        VkRect2D scissor{};
+        scissor.extent = extent_;
+        VkPipelineViewportStateCreateInfo viewportState{};
+        viewportState.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
+        viewportState.viewportCount = 1;
+        viewportState.pViewports = &viewport;
+        viewportState.scissorCount = 1;
+        viewportState.pScissors = &scissor;
+
+        VkPipelineRasterizationStateCreateInfo raster{};
+        raster.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
+        raster.polygonMode = VK_POLYGON_MODE_FILL;
+        raster.cullMode = VK_CULL_MODE_NONE;
+        raster.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
+        raster.lineWidth = 1.0f;
+
+        VkPipelineMultisampleStateCreateInfo multisample{};
+        multisample.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
+        multisample.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
+
+        VkPipelineColorBlendAttachmentState blendAttachment{};
+        blendAttachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT |
+                                          VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
+        VkPipelineColorBlendStateCreateInfo blend{};
+        blend.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
+        blend.attachmentCount = 1;
+        blend.pAttachments = &blendAttachment;
+
+        VkPipelineLayoutCreateInfo layout{};
+        layout.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+        result = vkCreatePipelineLayout(device_, &layout, nullptr, &pipelineLayout_);
+        if (result != VK_SUCCESS) {
+            vkDestroyShaderModule(device_, fragmentShader, nullptr);
+            vkDestroyShaderModule(device_, vertexShader, nullptr);
+            error = "vkCreatePipelineLayout failed: " + std::to_string(result);
+            return false;
+        }
+
+        VkGraphicsPipelineCreateInfo pipelineInfo{};
+        pipelineInfo.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
+        pipelineInfo.stageCount = 2;
+        pipelineInfo.pStages = stages;
+        pipelineInfo.pVertexInputState = &vertexInput;
+        pipelineInfo.pInputAssemblyState = &assembly;
+        pipelineInfo.pViewportState = &viewportState;
+        pipelineInfo.pRasterizationState = &raster;
+        pipelineInfo.pMultisampleState = &multisample;
+        pipelineInfo.pColorBlendState = &blend;
+        pipelineInfo.layout = pipelineLayout_;
+        pipelineInfo.renderPass = renderPass_;
+        pipelineInfo.subpass = 0;
+        result = vkCreateGraphicsPipelines(device_, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &pipeline_);
+        vkDestroyShaderModule(device_, fragmentShader, nullptr);
+        vkDestroyShaderModule(device_, vertexShader, nullptr);
+        if (result != VK_SUCCESS) {
+            error = "vkCreateGraphicsPipelines failed: " + std::to_string(result);
+            return false;
+        }
+        return true;
+    }
+
     bool CreateFramebuffers(std::string& error) {
         framebuffers_.resize(imageViews_.size());
         for (std::size_t i = 0; i < imageViews_.size(); ++i) {
@@ -393,6 +503,8 @@ private:
     std::vector<VkImage> images_;
     std::vector<VkImageView> imageViews_;
     VkRenderPass renderPass_{};
+    VkPipelineLayout pipelineLayout_{};
+    VkPipeline pipeline_{};
     std::vector<VkFramebuffer> framebuffers_;
     VkCommandPool commandPool_{};
     std::vector<VkCommandBuffer> commandBuffers_;
