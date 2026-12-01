@@ -354,8 +354,28 @@ class MainActivity : Activity() {
 
     private fun createProjectFile() {
         val name = "new_file_" + (files.size + 1) + ".txt"
-        files[name] = ""
-        openProjectFile(name)
+        val treeUri = projectTreeUri
+        val rootId = projectRootDocumentId
+        if (treeUri != null && rootId != null) {
+            try {
+                val parentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, rootId)
+                val createdUri = DocumentsContract.createDocument(
+                    contentResolver, parentUri, "text/plain", name
+                ) ?: throw IllegalStateException("The selected provider could not create the file")
+                fileUris[name] = createdUri
+                files[name] = ""
+                openProjectFile(name)
+                refreshExplorer()
+                updateStatus("Created $name in project folder")
+            } catch (error: Exception) {
+                toast("Create failed: ${error.message}")
+                return
+            }
+        } else {
+            files[name] = ""
+            openProjectFile(name)
+            updateStatus("Created temporary file — open a project folder to create real files")
+        }
         editor.requestFocus()
         showKeyboard()
     }
