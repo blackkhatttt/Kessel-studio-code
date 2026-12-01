@@ -339,8 +339,8 @@ private:
     bool CreateGraphicsPipeline(std::string& error) {
         VkShaderModuleCreateInfo shaderInfo{};
         shaderInfo.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
-        shaderInfo.codeSize = sizeof(kTriangleVertSpv);
-        shaderInfo.pCode = kTriangleVertSpv;
+        shaderInfo.codeSize = sizeof(kryongl::shaders::TriangleVertex);
+        shaderInfo.pCode = kryongl::shaders::TriangleVertex;
         VkShaderModule vertexShader{};
         VkResult result = vkCreateShaderModule(device_, &shaderInfo, nullptr, &vertexShader);
         if (result != VK_SUCCESS) {
@@ -348,8 +348,8 @@ private:
             return false;
         }
 
-        shaderInfo.codeSize = sizeof(kTriangleFragSpv);
-        shaderInfo.pCode = kTriangleFragSpv;
+        shaderInfo.codeSize = sizeof(kryongl::shaders::TriangleFragment);
+        shaderInfo.pCode = kryongl::shaders::TriangleFragment;
         VkShaderModule fragmentShader{};
         result = vkCreateShaderModule(device_, &shaderInfo, nullptr, &fragmentShader);
         if (result != VK_SUCCESS) {
