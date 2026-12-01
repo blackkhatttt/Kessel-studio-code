@@ -35,7 +35,7 @@ add_custom_command(
             ${KRYONGL_VERTEX_SPV} ${KRYONGL_FRAGMENT_SPV}
             ${KRYONGL_SHADER_HEADER}
     DEPENDS ${KRYONGL_VERTEX_SPV} ${KRYONGL_FRAGMENT_SPV}
-            ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/embed_spirv.py
+            ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/embed_spirv.py
     VERBATIM
 )
 
