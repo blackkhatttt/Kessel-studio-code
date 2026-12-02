@@ -13,6 +13,7 @@ kryongl::Result Engine::Initialize(const EngineConfig& config) noexcept {
     createInfo.application.name = config.applicationName;
     createInfo.application.version = config.applicationVersion;
     createInfo.backend = config.graphicsBackend;
+    createInfo.nativeWindowHandle = config.nativeWindowHandle;
 
     kryongl::Instance newGraphicsInstance;
     const kryongl::Result result =
@@ -45,6 +46,10 @@ std::uint32_t Engine::GetGraphicsDeviceCount() const noexcept {
 
 const char* Engine::GetGraphicsDeviceName(std::uint32_t index) const noexcept {
     return graphicsInstance_.GetPhysicalDeviceName(index);
+}
+
+bool Engine::HasPresentationSurface() const noexcept {
+    return graphicsInstance_.HasPresentationSurface();
 }
 
 Renderer2D& Engine::GetRenderer2D() noexcept {
