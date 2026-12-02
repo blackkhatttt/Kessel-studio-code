@@ -23,3 +23,7 @@ Requires CMake 3.20+, a C++20 compiler, and Qt 6 Widgets.
     cmake -S kryon-studio -B build-studio -DCMAKE_BUILD_TYPE=Release
     cmake --build build-studio --parallel
     ./build-studio/kryon_studio
+
+## Initial milestone status
+
+This milestone focuses on the desktop editor shell. The scene viewport is currently a lightweight Qt-painted preview so the interface remains usable before the Vulkan renderer is integrated. The Android application in the repository remains separate from this desktop editor.
