@@ -40,6 +40,14 @@ bool Instance::HasPresentationSurface() const noexcept {
     return IsInitialized() && implementation_->backend->HasPresentationSurface();
 }
 
+bool Instance::HasSwapchain() const noexcept {
+    return IsInitialized() && implementation_->backend->HasSwapchain();
+}
+
+std::uint32_t Instance::GetSwapchainImageCount() const noexcept {
+    return IsInitialized() ? implementation_->backend->GetSwapchainImageCount() : 0;
+}
+
 Result CreateInstance(const InstanceCreateInfo& createInfo, Instance& instance) noexcept {
     if (createInfo.application.name.empty()) {
         return Result::InvalidArgument;
@@ -48,6 +56,9 @@ Result CreateInstance(const InstanceCreateInfo& createInfo, Instance& instance) 
     std::unique_ptr<detail::BackendContext> backend;
     switch (createInfo.backend) {
         case Backend::Null:
+            if (createInfo.nativeWindowHandle != nullptr) {
+                return Result::InvalidArgument;
+            }
             backend = detail::CreateNullBackend();
             break;
         case Backend::Vulkan:
