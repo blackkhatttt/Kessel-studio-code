@@ -2,10 +2,11 @@ cmake_minimum_required(VERSION 3.20)
 project(KryonEngine VERSION 0.1.0 LANGUAGES CXX)
 
 option(KRYON_ENGINE_ENABLE_VULKAN "Enable KryonGL Vulkan backend" ON)
-option(KRYON_ENGINE_ENABLE_SDL2 "Enable the SDL2 window platform layer" OFF)
+option(KRYON_ENGINE_ENABLE_SDL2 "Enable the SDL2 window and Vulkan surface layers" OFF)
 option(KRYON_ENGINE_BUILD_TEST_APP "Build the Kryon Engine smoke-test app" ON)
 
 set(KRYONGL_ENABLE_VULKAN ${KRYON_ENGINE_ENABLE_VULKAN} CACHE BOOL "Build KryonGL Vulkan backend" FORCE)
+set(KRYONGL_ENABLE_SDL2 ${KRYON_ENGINE_ENABLE_SDL2} CACHE BOOL "Enable KryonGL SDL2 surface integration" FORCE)
 set(KRYONGL_BUILD_TESTS OFF CACHE BOOL "Build KryonGL tests" FORCE)
 set(KRYONGL_BUILD_TEST_APP OFF CACHE BOOL "Build KryonGL test app" FORCE)
 
