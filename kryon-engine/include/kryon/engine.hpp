@@ -4,6 +4,7 @@
 #include <string_view>
 
 #include <kryongl/kryongl.hpp>
+#include <kryon/renderer/renderer.hpp>
 
 namespace kryon {
 
@@ -35,8 +36,17 @@ public:
     [[nodiscard]] std::uint32_t GetGraphicsDeviceCount() const noexcept;
     [[nodiscard]] const char* GetGraphicsDeviceName(std::uint32_t index) const noexcept;
 
+    [[nodiscard]] Renderer2D& GetRenderer2D() noexcept;
+    [[nodiscard]] const Renderer2D& GetRenderer2D() const noexcept;
+    [[nodiscard]] Renderer3D& GetRenderer3D() noexcept;
+    [[nodiscard]] const Renderer3D& GetRenderer3D() const noexcept;
+    [[nodiscard]] RenderFrameStats GetPendingFrameStats() const noexcept;
+    void ClearRenderCommands() noexcept;
+
 private:
     kryongl::Instance graphicsInstance_;
+    Renderer2D renderer2D_;
+    Renderer3D renderer3D_;
 };
 
 [[nodiscard]] const char* GetVersionString() noexcept;
