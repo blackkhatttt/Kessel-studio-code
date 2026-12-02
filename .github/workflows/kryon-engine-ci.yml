@@ -26,13 +26,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Vulkan development dependencies
+      - name: Install graphics and window dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake libvulkan-dev mesa-vulkan-drivers
+          sudo apt-get install -y build-essential cmake libvulkan-dev mesa-vulkan-drivers libsdl2-dev
 
       - name: Configure
-        run: cmake -S kryon-engine -B build-vulkan -DCMAKE_BUILD_TYPE=Release -DKRYON_ENGINE_ENABLE_VULKAN=ON
+        run: cmake -S kryon-engine -B build-vulkan -DCMAKE_BUILD_TYPE=Release -DKRYON_ENGINE_ENABLE_VULKAN=ON -DKRYON_ENGINE_ENABLE_SDL2=ON
 
       - name: Build
         run: cmake --build build-vulkan --config Release --parallel 2
@@ -44,13 +44,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install build dependencies
+      - name: Install build and window dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake
+          sudo apt-get install -y build-essential cmake libsdl2-dev
 
       - name: Configure
-        run: cmake -S kryon-engine -B build-null -DCMAKE_BUILD_TYPE=Release -DKRYON_ENGINE_ENABLE_VULKAN=OFF -DCMAKE_CXX_FLAGS=-DKRYON_ENGINE_TEST_NULL_BACKEND
+        run: cmake -S kryon-engine -B build-null -DCMAKE_BUILD_TYPE=Release -DKRYON_ENGINE_ENABLE_VULKAN=OFF -DKRYON_ENGINE_ENABLE_SDL2=ON -DCMAKE_CXX_FLAGS=-DKRYON_ENGINE_TEST_NULL_BACKEND
 
       - name: Build
         run: cmake --build build-null --config Release --parallel 2
