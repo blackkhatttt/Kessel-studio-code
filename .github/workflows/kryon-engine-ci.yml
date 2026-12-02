@@ -6,12 +6,14 @@ on:
     paths:
       - "kryon-engine/**"
       - "kryongl/**"
+      - "kryon-studio/**"
       - ".github/workflows/kryon-engine-ci.yml"
   pull_request:
     branches: [main]
     paths:
       - "kryon-engine/**"
       - "kryongl/**"
+      - "kryon-studio/**"
       - ".github/workflows/kryon-engine-ci.yml"
   workflow_dispatch:
 
@@ -19,6 +21,24 @@ permissions:
   contents: read
 
 jobs:
+  build-studio:
+    name: Build Kryon Studio desktop editor
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Qt and build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake qt6-base-dev
+
+      - name: Configure Kryon Studio
+        run: cmake -S kryon-studio -B build-studio -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build Kryon Studio
+        run: cmake --build build-studio --config Release --parallel 2
+
   build-vulkan:
     name: Build Vulkan and SDL2 surface backend
     runs-on: ubuntu-latest
