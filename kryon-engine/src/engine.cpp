@@ -27,6 +27,7 @@ kryongl::Result Engine::Initialize(const EngineConfig& config) noexcept {
 }
 
 void Engine::Shutdown() noexcept {
+    ClearRenderCommands();
     graphicsInstance_ = kryongl::Instance{};
 }
 
@@ -44,6 +45,34 @@ std::uint32_t Engine::GetGraphicsDeviceCount() const noexcept {
 
 const char* Engine::GetGraphicsDeviceName(std::uint32_t index) const noexcept {
     return graphicsInstance_.GetPhysicalDeviceName(index);
+}
+
+Renderer2D& Engine::GetRenderer2D() noexcept {
+    return renderer2D_;
+}
+
+const Renderer2D& Engine::GetRenderer2D() const noexcept {
+    return renderer2D_;
+}
+
+Renderer3D& Engine::GetRenderer3D() noexcept {
+    return renderer3D_;
+}
+
+const Renderer3D& Engine::GetRenderer3D() const noexcept {
+    return renderer3D_;
+}
+
+RenderFrameStats Engine::GetPendingFrameStats() const noexcept {
+    return {
+        renderer2D_.GetCommandCount(),
+        renderer3D_.GetCommandCount()
+    };
+}
+
+void Engine::ClearRenderCommands() noexcept {
+    renderer2D_.Clear();
+    renderer3D_.Clear();
 }
 
 const char* GetVersionString() noexcept {
