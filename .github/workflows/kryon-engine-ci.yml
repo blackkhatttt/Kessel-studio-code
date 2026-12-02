@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   build-vulkan:
-    name: Build Vulkan backend
+    name: Build Vulkan and SDL2 surface backend
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -38,19 +38,19 @@ jobs:
         run: cmake --build build-vulkan --config Release --parallel 2
 
   build-and-test-null:
-    name: Build and test Null backend
+    name: Build and test headless Null backend
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install build and window dependencies
+      - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake libsdl2-dev
+          sudo apt-get install -y build-essential cmake
 
       - name: Configure
-        run: cmake -S kryon-engine -B build-null -DCMAKE_BUILD_TYPE=Release -DKRYON_ENGINE_ENABLE_VULKAN=OFF -DKRYON_ENGINE_ENABLE_SDL2=ON -DCMAKE_CXX_FLAGS=-DKRYON_ENGINE_TEST_NULL_BACKEND
+        run: cmake -S kryon-engine -B build-null -DCMAKE_BUILD_TYPE=Release -DKRYON_ENGINE_ENABLE_VULKAN=OFF -DKRYON_ENGINE_ENABLE_SDL2=OFF -DCMAKE_CXX_FLAGS=-DKRYON_ENGINE_TEST_NULL_BACKEND
 
       - name: Build
         run: cmake --build build-null --config Release --parallel 2
