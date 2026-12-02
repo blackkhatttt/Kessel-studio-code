@@ -45,8 +45,8 @@ public:
     [[nodiscard]] std::uint32_t GetWidth() const noexcept;
     [[nodiscard]] std::uint32_t GetHeight() const noexcept;
 
-    // Opaque platform handle. Do not cast it in application code.
-    // KryonGL will consume this handle when surface creation is added.
+    // Opaque SDL2 handle. Pass it to EngineConfig::nativeWindowHandle.
+    // The Window must outlive the Engine graphics instance using this handle.
     [[nodiscard]] void* GetNativeHandle() const noexcept;
 
 private:
