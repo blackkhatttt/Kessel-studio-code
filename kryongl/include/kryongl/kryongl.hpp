@@ -27,7 +27,7 @@ struct InstanceCreateInfo {
     ApplicationInfo application{};
     Backend backend{Backend::Null};
     // Optional native window handle supplied by the platform layer.
-    // When SDL2 support is enabled, Vulkan uses this to create a VkSurfaceKHR.
+    // When SDL2 support is enabled, Vulkan creates a surface and swapchain.
     void* nativeWindowHandle{nullptr};
 };
 
@@ -45,6 +45,8 @@ public:
     [[nodiscard]] std::uint32_t GetPhysicalDeviceCount() const noexcept;
     [[nodiscard]] const char* GetPhysicalDeviceName(std::uint32_t index) const noexcept;
     [[nodiscard]] bool HasPresentationSurface() const noexcept;
+    [[nodiscard]] bool HasSwapchain() const noexcept;
+    [[nodiscard]] std::uint32_t GetSwapchainImageCount() const noexcept;
 
 private:
     struct Impl;
