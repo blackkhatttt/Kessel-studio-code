@@ -32,6 +32,6 @@ int main() {
     }
 
     engine.Shutdown();
-    std::cout << "Kryon Engine shutdown complete.\n';
+    std::cout << "Kryon Engine shutdown complete.\n";
     return 0;
 }
