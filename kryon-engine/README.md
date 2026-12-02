@@ -1,101 +1,51 @@
 # Kryon Engine
 
-Kryon Engine is a C++20 engine built on the KryonGL graphics API in this same repository.
+Kryon Engine is a C++20 real-time engine foundation built on KryonGL. Desktop Vulkan rendering is the current development target; Android platform integration is planned.
 
-## 0.1.2 — Vulkan presentation surface foundation
+## Current foundation
 
-- Creates and owns a KryonGL graphics instance.
-- Selects the graphics backend through an engine configuration.
-- Reports the backend and detected graphics devices.
-- Provides separate 2D and 3D render-command queues.
-- Adds an SDL2 window platform layer.
-- Connects an SDL2 Vulkan-capable window to KryonGL.
-- Enables the SDL-required Vulkan instance extensions and creates a Vulkan presentation surface.
-- Destroys the surface before destroying the Vulkan instance.
-- Exposes whether a presentation surface was created successfully.
+- C++20 and CMake project structure.
+- KryonGL Null and Vulkan backends.
+- Optional SDL2 window creation and event polling.
+- Vulkan instance and SDL2 presentation surface creation.
+- Physical-device selection with graphics and presentation queue support.
+- Logical Vulkan device creation with VK_KHR_swapchain.
+- Swapchain creation and retrieval of its images.
+- CPU-side 2D sprite and 3D mesh command queues.
+- CI coverage for headless Null and Vulkan + SDL2 builds.
 
-## Important rendering status
+## Build with Vulkan and SDL2
 
-This milestone creates a Vulkan instance and, when a native SDL2 window is supplied, a Vulkan presentation surface. It does **not** create a swapchain or present frames yet. There is no GPU drawing, graphics pipeline, shader execution or texture upload yet.
+    cmake -S kryon-engine -B build -DKRYON_ENGINE_ENABLE_VULKAN=ON -DKRYON_ENGINE_ENABLE_SDL2=ON
+    cmake --build build --parallel
 
-The 2D and 3D renderers remain CPU-side command queues. Texture IDs, mesh IDs and material IDs are reserved handles for the future resource system.
+## Headless build
 
-## Window and graphics initialization
+    cmake -S kryon-engine -B build-null -DKRYON_ENGINE_ENABLE_VULKAN=OFF -DKRYON_ENGINE_ENABLE_SDL2=OFF
+    cmake --build build-null --parallel
 
-Create the window first, then pass its native handle into the engine configuration. Keep the window alive until after Engine::Shutdown().
+## Window and Vulkan initialization
 
-~~~cpp
-#include <kryon/engine.hpp>
-#include <kryon/platform/window.hpp>
+Create the SDL2 window first, then pass its native handle to EngineConfig. Keep the window alive until after Engine::Shutdown().
 
-kryon::Window window;
-kryon::WindowCreateInfo windowInfo{};
-windowInfo.title = "My Kryon Game";
+    kryon::Window window;
+    kryon::WindowCreateInfo windowInfo{};
+    if (kryon::Window::Create(windowInfo, window) != kryon::WindowResult::Success) return 1;
 
-if (kryon::Window::Create(windowInfo, window) != kryon::WindowResult::Success) {
-    return 1;
-}
+    kryon::Engine engine;
+    kryon::EngineConfig engineInfo{};
+    engineInfo.graphicsBackend = kryongl::Backend::Vulkan;
+    engineInfo.nativeWindowHandle = window.GetNativeHandle();
+    if (engine.Initialize(engineInfo) != kryongl::Result::Success) return 1;
 
-kryon::Engine engine;
-kryon::EngineConfig config{};
-config.applicationName = "My Kryon Game";
-config.graphicsBackend = kryongl::Backend::Vulkan;
-config.nativeWindowHandle = window.GetNativeHandle();
+    const bool readyToPresent = engine.HasSwapchain();
+    const std::uint32_t backBufferCount = engine.GetSwapchainImageCount();
 
-if (engine.Initialize(config) != kryongl::Result::Success) {
-    return 1;
-}
+    engine.Shutdown();
+    window.Close();
 
-if (engine.HasPresentationSurface()) {
-    // Vulkan surface is ready; swapchain creation is the next graphics milestone.
-}
+## Current rendering limitations
 
-engine.Shutdown();
-window.Close();
-~~~
+KryonGL now creates a Vulkan swapchain and retrieves its images, but it does not yet acquire images, record command buffers, submit GPU work, or present frames. The 2D and 3D renderer APIs still queue CPU-side commands only. Render passes, pipelines, shaders, synchronization, resize-driven swapchain recreation, and actual 2D/3D drawing remain future milestones.
 
-SDL2 is optional and disabled by default. Enable it with -DKRYON_ENGINE_ENABLE_SDL2=ON; CMake then requires SDL2 development files. Without SDL2, the platform-window API returns WindowResult::PlatformUnavailable, and Vulkan initialization is headless only.
-
-SDL2 supports desktop systems and Android, but Android-specific lifecycle, touch input and device testing still need implementation.
-
-## Repository relationship
-
-The ../kryongl directory is added as a CMake subdirectory. There is no copied renderer and no separate KryonGL dependency checkout.
-
-## Build on Ubuntu
-
-Install the compiler, CMake, Vulkan and SDL2 development packages:
-
-~~~bash
-sudo apt-get update
-sudo apt-get install -y build-essential cmake libvulkan-dev mesa-vulkan-drivers libsdl2-dev
-~~~
-
-Configure and build:
-
-~~~bash
-cmake -S kryon-engine -B build -DKRYON_ENGINE_ENABLE_VULKAN=ON -DKRYON_ENGINE_ENABLE_SDL2=ON
-cmake --build build --parallel
-~~~
-
-For headless core development:
-
-~~~bash
-cmake -S kryon-engine -B build-null -DKRYON_ENGINE_ENABLE_VULKAN=OFF -DKRYON_ENGINE_ENABLE_SDL2=OFF
-cmake --build build-null --parallel
-~~~
-
-## Planned engine modules
-
-- Vulkan physical-device selection and present queue
-- Swapchain and frame presentation
-- Graphics pipeline and shader execution
-- Resource loading for textures, meshes and materials
-- 2D and 3D cameras
-- Scene and node system
-- Input mapping, including touch controls
-- Physics and animation
-- KRY language integration (syntax will be defined by the project creator)
-- Editor integration with Kessel Studio Code
-
-The current version is an initialization, window and Vulkan-surface foundation, not yet a complete real-time renderer or editor.
+SDL2 Android lifecycle integration and touch input are not implemented yet.
