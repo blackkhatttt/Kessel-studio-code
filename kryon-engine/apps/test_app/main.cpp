@@ -7,7 +7,10 @@ int main() {
     std::cout << "Initializing graphics through KryonGL...\n";
 
     kryon::Engine engine;
-    const kryon::EngineConfig config{};
+    kryon::EngineConfig config{};
+#ifdef KRYON_ENGINE_TEST_NULL_BACKEND
+    config.graphicsBackend = kryongl::Backend::Null;
+#endif
     const kryongl::Result result = engine.Initialize(config);
 
     if (result != kryongl::Result::Success) {
