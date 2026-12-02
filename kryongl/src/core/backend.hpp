@@ -14,6 +14,8 @@ public:
     [[nodiscard]] virtual std::uint32_t GetPhysicalDeviceCount() const noexcept = 0;
     [[nodiscard]] virtual const char* GetPhysicalDeviceName(std::uint32_t index) const noexcept = 0;
     [[nodiscard]] virtual bool HasPresentationSurface() const noexcept = 0;
+    [[nodiscard]] virtual bool HasSwapchain() const noexcept = 0;
+    [[nodiscard]] virtual std::uint32_t GetSwapchainImageCount() const noexcept = 0;
 };
 
 [[nodiscard]] std::unique_ptr<BackendContext> CreateNullBackend() noexcept;
