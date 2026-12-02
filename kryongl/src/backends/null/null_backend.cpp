@@ -9,6 +9,8 @@ public:
     [[nodiscard]] std::uint32_t GetPhysicalDeviceCount() const noexcept override { return 0; }
     [[nodiscard]] const char* GetPhysicalDeviceName(std::uint32_t) const noexcept override { return ""; }
     [[nodiscard]] bool HasPresentationSurface() const noexcept override { return false; }
+    [[nodiscard]] bool HasSwapchain() const noexcept override { return false; }
+    [[nodiscard]] std::uint32_t GetSwapchainImageCount() const noexcept override { return 0; }
 };
 
 } // namespace
