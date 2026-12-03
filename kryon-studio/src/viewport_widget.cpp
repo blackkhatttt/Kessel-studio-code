@@ -6,7 +6,7 @@
 #include <QResizeEvent>
 namespace KryonStudio {
 ViewportWidget::ViewportWidget(QWidget* parent) : QWidget(parent) {
-    setMinimumSize(480, 320);
+    setMinimumSize(280, 200);
     setAutoFillBackground(false);
 }
 void ViewportWidget::paintEvent(QPaintEvent* event) {
