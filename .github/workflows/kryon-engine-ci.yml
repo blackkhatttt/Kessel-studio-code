@@ -30,6 +30,8 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Install Android SDK platform and NDK
         run: |
@@ -56,6 +58,14 @@ jobs:
 
       - name: Build Android application
         run: cmake --build build-studio-android --config Release --parallel 2
+
+      - name: Upload Kryon Studio APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: kryon-studio-android-arm64
+          path: build-studio-android/**/*.apk
+          if-no-files-found: error
+          retention-days: 14
 
   build-studio:
     name: Build Kryon Studio desktop editor
