@@ -1,5 +1,6 @@
 #include "editor_window.hpp"
 #include "viewport_widget.hpp"
+#include "scene_document.hpp"
 #include <QAction>
 #include <QApplication>
 #include <QDateTime>
@@ -178,26 +179,23 @@ void EditorWindow::saveScene() {
     const QString path = QFileDialog::getSaveFileName(this, "Save Kryon Scene",
         currentScene_ + ".kscene", "Kryon Scene (*.kscene)");
     if (path.isEmpty()) return;
-    QJsonObject scene;
-    scene.insert("format", "KryonScene");
-    scene.insert("version", 1);
-    scene.insert("name", QFileInfo(path).completeBaseName());
-    QJsonArray objects;
+    SceneDocument document;
+    document.setName(QFileInfo(path).completeBaseName());
     if (outliner_->topLevelItemCount() > 0) {
         auto* root = outliner_->topLevelItem(0);
         for (int index = 0; index < root->childCount(); ++index) {
-            QJsonObject object;
-            object.insert("name", root->child(index)->text(0));
-            objects.append(object);
+            SceneActor actor;
+            actor.name = root->child(index)->text(0);
+            actor.type = actor.name;
+            document.addActor(actor);
         }
     }
-    scene.insert("objects", objects);
     QFile file(path);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         QMessageBox::warning(this, "Save failed", "Could not write the scene file.");
         return;
     }
-    file.write(QJsonDocument(scene).toJson(QJsonDocument::Indented));
+    file.write(document.toJson().toJson(QJsonDocument::Indented));
     currentScene_ = QFileInfo(path).completeBaseName();
     appendLog("Saved scene: " + path);
     statusLabel_->setText("Saved " + currentScene_);
