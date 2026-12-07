@@ -9,6 +9,6 @@ object NativeBridge {
 
     external fun runDiagnostics(): String
     external fun startRenderer(surface: Surface): String
-    external fun drawFrame()
+    external fun drawFrame(): String
     external fun stopRenderer()
 }
