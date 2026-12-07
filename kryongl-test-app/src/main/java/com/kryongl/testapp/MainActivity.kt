@@ -199,7 +199,7 @@ class MainActivity : Activity() {
                     previewRunning = false
                     runOnUiThread {
                         previewStats.text = "Vulkan frame error: $frameError"
-                        diagnosticsText.text = "Renderer stopped while drawing a frame.\\n$frameError"
+                        diagnosticsText.text = "Renderer stopped while drawing a frame.\n$frameError"
                     }
                     return
                 }
