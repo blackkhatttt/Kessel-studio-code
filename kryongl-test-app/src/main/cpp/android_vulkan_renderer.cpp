@@ -327,6 +327,21 @@ private:
         create.pAttachments = &color;
         create.subpassCount = 1;
         create.pSubpasses = &subpass;
+
+        VkSubpassDependency dependencies[2]{};
+        dependencies[0].srcSubpass = VK_SUBPASS_EXTERNAL;
+        dependencies[0].dstSubpass = 0;
+        dependencies[0].srcStageMask = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
+        dependencies[0].dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+        dependencies[0].dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+        dependencies[1].srcSubpass = 0;
+        dependencies[1].dstSubpass = VK_SUBPASS_EXTERNAL;
+        dependencies[1].srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+        dependencies[1].dstStageMask = VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT;
+        dependencies[1].srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+        create.dependencyCount = 2;
+        create.pDependencies = dependencies;
+
         const VkResult result = vkCreateRenderPass(device_, &create, nullptr, &renderPass_);
         if (result != VK_SUCCESS) {
             error = "vkCreateRenderPass failed: " + std::to_string(result);
@@ -535,16 +550,18 @@ Java_com_kryongl_testapp_NativeBridge_startRenderer(JNIEnv* env, jobject, jobjec
     return env->NewStringUTF(message.c_str());
 }
 
-extern "C" JNIEXPORT void JNICALL
-Java_com_kryongl_testapp_NativeBridge_drawFrame(JNIEnv*, jobject) {
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_kryongl_testapp_NativeBridge_drawFrame(JNIEnv* env, jobject) {
     std::lock_guard<std::mutex> lock(gRendererMutex);
-    if (gRenderer) {
-        std::string error;
-        if (!gRenderer->Draw(error)) {
-            // The Kotlin test screen reports initialization status; frame errors are
-            // intentionally kept out of the UI thread to avoid blocking rendering.
-        }
+    if (!gRenderer) {
+        return env->NewStringUTF("Renderer is not initialized");
     }
+
+    std::string error;
+    if (!gRenderer->Draw(error)) {
+        return env->NewStringUTF(error.c_str());
+    }
+    return env->NewStringUTF("");
 }
 
 extern "C" JNIEXPORT void JNICALL
