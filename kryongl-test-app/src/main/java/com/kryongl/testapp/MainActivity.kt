@@ -24,7 +24,7 @@ class MainActivity : Activity() {
     private lateinit var preview: SurfaceView
     private lateinit var renderThread: HandlerThread
     private lateinit var renderHandler: Handler
-    private var previewRunning = true
+    @Volatile private var previewRunning = true
 
     private val colorBackground = 0xFF10151F.toInt()
     private val colorPanel = 0xFF1B2636.toInt()
@@ -187,14 +187,44 @@ class MainActivity : Activity() {
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     private val renderLoop = object : Runnable {
+        private var frameCount = 0
+        private var lastStatsTime = System.nanoTime()
+
         override fun run() {
             if (!previewRunning) return
+
             try {
-                NativeBridge.drawFrame()
-            } catch (_: Throwable) {
+                val frameError = NativeBridge.drawFrame()
+                if (frameError.isNotEmpty()) {
+                    previewRunning = false
+                    runOnUiThread {
+                        previewStats.text = "Vulkan frame error: $frameError"
+                        diagnosticsText.text = "Renderer stopped while drawing a frame.\\n$frameError"
+                    }
+                    return
+                }
+            } catch (error: Throwable) {
                 previewRunning = false
+                runOnUiThread {
+                    previewStats.text = "Native rendering error"
+                    diagnosticsText.text = "Native frame call failed: ${error.message ?: error.javaClass.simpleName}"
+                }
                 return
             }
+
+            frameCount += 1
+            val now = System.nanoTime()
+            val elapsed = now - lastStatsTime
+            if (elapsed >= 1_000_000_000L) {
+                val fps = frameCount * 1_000_000_000.0 / elapsed.toDouble()
+                val frameMs = 1000.0 / fps
+                runOnUiThread {
+                    previewStats.text = "Vulkan: %.1f FPS  |  %.2f ms/frame".format(fps, frameMs)
+                }
+                frameCount = 0
+                lastStatsTime = now
+            }
+
             renderHandler.postDelayed(this, 16L)
         }
     }
